@@ -1,18 +1,19 @@
 # Project State & Session Handoff
-*Last Updated: 2026-11-26 14:13 MST (-07:00)*
+*Last Updated: 2026-11-26 16:31 MST (-07:00)*
 
 ## 🎯 Current Goal
-- Build and validate the reproducible **3-plugin closed-loop PCB workflow** (`eagle6-placer` → `eagle6-mcp` → `eagle6-freerouting`) benchmark harness in `src/` and `tests/` based on the empirical findings from our first live proof-of-concept.
+- Build and validate the reproducible **3-plugin closed-loop PCB workflow** (`eagle6-placer` → `eagle6-mcp` → `eagle6-freerouting`) benchmark harness in `src/` and `tests/` based on the empirical findings from our `prpp-mcu_scattered.brd` proof-of-concept and OSHPark DRU sweep.
 
 ## ✅ Completed Recently
-- Verified `eagle6-mcp` reload: `validate_edit_script` now exposes `keep_staged: bool = False` over MCP and cleanly returns `staged_brd_path` under `/tmp/eagle6-mcp-staging/`.
-- Completed the first end-to-end 3-candidate closed-loop PoC on `../eagle6-placer/tests/fixtures/user-provided/prpp-mcu_scattered.brd` (`place_board` → `validate_edit_script(..., keep_staged=True)` → `suggest_board_dru` → `route_board` → post-route `run_drc` + `render_board`):
-  - **Proved closed-loop value:** Placer Rank #1 (`seed 42`) had 2 non-pour unrouted signals + 1 FreeRouting violation + 4 edge warnings, while Placer Rank #2 (`seed 43`) and Rank #3 (`seed 44`) routed 42/42 non-pour signals with **0 DRC errors & 0 edge warnings**; **Cand 3 (`seed 44`) won on via count (45 vs 64 vias)**.
-- Documented full PoC results and renders in `doc/walkthroughs/2026-11-26_prpp-mcu-scattered-closed-loop-poc.md` and ignored `runs/` in `.gitignore`.
+- Verified `eagle6-mcp` reload: `validate_edit_script` exposes `keep_staged: bool = False` over MCP and cleanly returns `staged_brd_path` under `/tmp/eagle6-mcp-staging/`.
+- Completed 3-candidate closed-loop PoC on `prpp-mcu_scattered.brd` across two DRU tiers (`microvia-3mil` and `oshpark-2layer.dru` 6 mil trace / 10 mil drill / 20 mil via):
+  - **Cand 3 (`seed 44`, Placer Rank #3)** won under **both** DRUs (0 FR violations, 0 DRC errors, 0 edge warnings, fewest vias: 45 at 3 mil, 47 at 6 mil), while Placer Rank #1 (`seed 42`) was worst under both.
+  - Confirmed `oshpark-2layer-auto-routing.dru` (10 mil trace + 10 mil wire-wire) stalls on 0.635–0.65 mm `SSOP-16`/`TSSOP20` fanout on 2 layers.
+- Documented both DRU sweeps, hashed renders, and upstream `eagle6-freerouting` enhancement ideas (`suggest_board_dru` zero-gap guard + `CHANGE WIDTH` `.scr` compaction) in `doc/walkthroughs/2026-11-26_prpp-mcu-scattered-closed-loop-poc.md`.
 
 ## 🚧 In Progress / Blockers
 - No Python harness code or tests written yet in `src/` or `tests/`.
-- Note: `prpp_suggested.dru` used `microvia-3mil` (`0.0762 mm` / `0.1 mm` drill) because `SSOP-16` reported `min_pad_gap_mm = 0.0`; worth testing a standard fab DRU (e.g., 5 mil / 0.3 mm drill) or `allow_mirror=True` in the next experiment.
+- Optional upstream polish in `eagle6-freerouting`: guard `min_pad_gap_mm == 0.0` in `suggest_board_dru` (prefer standard OSHPark 6 mil / 5 mil + 10 mil drill tiers) and emit `CHANGE WIDTH` once per width group in `.scr`.
 
 ## ⏭️ Exact Next Step
 1. Design and implement the modular Python closed-loop orchestration & benchmarking harness in `src/` (with `experiments.yaml` schema, per-candidate isolated staging/routing directories, lexicographical ranking, and JSON/Markdown reporting) + `pytest` unit tests in `tests/`.

@@ -52,3 +52,27 @@ SCRIPT '<repo>/runs/poc_prpp_scattered/placement/candidates/prpp-mcu_scattered_c
 SCRIPT '<repo>/runs/poc_prpp_scattered/routing_dru/cand03/cand03_seed44_routed.scr';
 RATSNEST;
 ```
+
+---
+
+## Follow-Up Experiment: Standard Fab DRU (`oshpark-2layer.dru` & `oshpark-2layer-auto-routing.dru`)
+
+Because `prpp_suggested.dru` selected `microvia-3mil` (`3 mil` / `0.0762 mm` traces and `0.1 mm` laser drills due to `SSOP-16` reporting `min_pad_gap_mm = 0.0`), we re-ran the exact same 3 staged placements against real OSHPark 2-layer DRU files from `~/github/OSHPark/OSHPark-Eagle-Tools/dru/`:
+- **`oshpark-2layer-auto-routing.dru`** (`10 mil` / `0.254 mm` trace, `10 mil` wire-wire clearance, `10 mil` drill, `22 mil` via): Timed out at `120 s` on `Cand 3` because `20 mil` trace pitch (`10 mil` trace + `10 mil` clearance) cannot cleanly fan out `0.635–0.65 mm` (`25 mil`) `SSOP-16`/`TSSOP20` pins on 2 layers.
+- **`oshpark-2layer.dru`** (`6 mil` / `0.1524 mm` trace/space, `10 mil` / `0.254 mm` drill, `20 mil` / `0.508 mm` via, `15 mil` edge clearance): Completed cleanly on all 3 candidates with standard, low-cost 2-layer fab geometry!
+
+| Candidate | Placer Rank | FR Violations | EAGLE DRC Errors | Edge Warnings | Non-Pour Unrouted | Pour Airwires (`GND`/`VMOT`) | Total Vias | Routed Length (mm) | Route Time (s) |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Cand 1 (seed 42)** | #1 | 1 | 0 | 3 (`VDDA`) | 3 (`BOUT1`, `BOUT2`, `DRV8825_!ENBL`) | 14 (11 / 3) | 41 | 692.44 | 102.9 |
+| **Cand 2 (seed 43)** | #2 | **0** | **0** | **0** | 2 (`RESET`, `ROTARY_SEL1`) | 13 (11 / 2) | 56 | 691.02 | **78.9** |
+| **Cand 3 (seed 44)** | #3 | **0** | **0** | **0** | 2 (`N$7`, `N$8`) | **10** (7 / 3) | **47** | 769.11 | 106.7 |
+
+- **Candidate 3 (`seed 44`) Routed with `oshpark-2layer.dru` (`6 mil` trace, `10 mil` drill, `20 mil` via):**
+  ![Cand 3 OSHPark 6mil Routed](img/prpp_scattered_cand03_oshpark6mil_dc4d5c55.png)
+
+### Additional Findings & Plugin Feedback
+1. **Winner Stability Across DRU Tiers:** Candidate 3 (`seed 44`, Placer Rank #3) remained the clear #1 under both `microvia-3mil` and `oshpark-2layer.dru` (0 FreeRouting violations, 0 DRC errors, 0 edge warnings, fewest total airwires, and 9–19 fewer vias than Cand 2), while Placer Rank #1 (`seed 42`) remained worst under both DRUs.
+2. **Upstream Enhancement for `eagle6-freerouting` `suggest_board_dru`:** Ignore intra-net / zero-gap footprint artifacts (`min_pad_gap_mm == 0.0`) and default to standard fab tiers (`oshpark-2layer` 6 mil / 10 mil drill, `oshpark-4layer` 5 mil / 10 mil drill) unless actual inter-net pin spacing requires finer rules.
+3. **Upstream Enhancement for `eagle6-freerouting` `.scr` Emitter:** Emit `CHANGE WIDTH <w>;` once per width group instead of repeating the trace width on every `WIRE` command.
+4. **Wide Prototype Traces (`10 mil`) + Fine-Pitch ICs:** To get `10 mil` (`0.25 mm`) traces on general signals/power while still fanning out `SSOP-16`/`TSSOP20`, use `oshpark-2layer.dru` (`6 mil` minimum DRC) paired with EAGLE net classes or FreeRouting rules targeting `10 mil` default width with `6 mil` neck-down/clearance.
+
