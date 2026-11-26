@@ -1,5 +1,6 @@
 test1/
 tests/fixtures/user-provided/
+runs/
 
 __pycache__/
 *.py[cod]
