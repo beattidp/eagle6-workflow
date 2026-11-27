@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eagle6-workflow"
+version = "0.1.0"
+description = "Closed-loop PCB placement, DRC validation, and autorouting orchestration harness for CadSoft EAGLE v6.6.0."
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+eagle6-workflow = "eagle6_workflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

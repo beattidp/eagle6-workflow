@@ -1,0 +1,41 @@
+# Reproducible closed-loop PCB experiment matrix for eagle6-workflow
+# Paths are relative to this file (configs/) or use '~' for home directory.
+
+defaults:
+  candidates: 3
+  seed: 42
+  steps: 5000
+  max_passes: 15
+  timeout_s: 120.0
+  render_winner: true
+  output_root: ../runs
+
+experiments:
+  - name: prpp_scattered_suggest_dru
+    board_path: ../../eagle6-placer/tests/fixtures/user-provided/prpp-mcu_scattered.brd
+    mode: place
+    allow_mirror: false
+    dru_mode: suggest
+    run_baseline: false
+
+  - name: prpp_scattered_oshpark_6mil
+    board_path: ../../eagle6-placer/tests/fixtures/user-provided/prpp-mcu_scattered.brd
+    mode: place
+    allow_mirror: false
+    dru_mode: file
+    dru_path: ~/github/OSHPark/OSHPark-Eagle-Tools/dru/oshpark-2layer.dru
+    run_baseline: false
+
+  - name: prpp_scattered_mirror_smd
+    board_path: ../../eagle6-placer/tests/fixtures/user-provided/prpp-mcu_scattered.brd
+    mode: place
+    allow_mirror: true
+    dru_mode: suggest
+    run_baseline: false
+
+  - name: prpp_polish_vs_baseline
+    board_path: ../../eagle6-placer/tests/fixtures/user-provided/prpp-mcu.brd
+    mode: polish
+    allow_mirror: false
+    dru_mode: suggest
+    run_baseline: true
